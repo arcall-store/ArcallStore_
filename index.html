@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCALL STORE — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --black:#0B0B0B;
+  --panel:#111319;
+  --panel-2:#151822;
+  --blue:#0D47A1;
+  --purple:#6A1B9A;
+  --neon-blue:#3D8BFF;
+  --neon-purple:#B565FF;
+  --glass:rgba(255,255,255,0.045);
+  --glass-border:rgba(255,255,255,0.09);
+  --text:#F2F3F7;
+  --muted:#8A8FA3;
+  --good:#33D69F;
+  --warn:#FFB74D;
+  --bad:#FF5C7A;
+  --radius:18px;
+  --font-display:'Poppins',sans-serif;
+  --font-body:'Inter',sans-serif;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{
+  font-family:var(--font-body);
+  background:var(--black);
+  color:var(--text);
+  overflow-x:hidden;
+  min-height:100vh;
+}
+::-webkit-scrollbar{width:8px; height:8px;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12); border-radius:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+a{color:inherit; text-decoration:none;}
+button{font-family:inherit; cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+:focus-visible{outline:2px solid var(--neon-blue); outline-offset:2px;}
+
+/* ---------- Ambient background ---------- */
+#bg-field{
+  position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+  background:
+    radial-gradient(ellipse 900px 600px at 12% -10%, rgba(13,71,161,0.35), transparent 60%),
+    radial-gradient(ellipse 800px 700px at 110% 10%, rgba(106,27,154,0.32), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 50% 120%, rgba(61,139,255,0.14), transparent 60%),
+    var(--black);
+}
+#bg-field canvas{position:absolute; inset:0; opacity:0.55;}
+.grid-overlay{
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size:42px 42px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 20%, black 30%, transparent 75%);
+}
+
+/* ---------- Loading screen ---------- */
+#loader{
+  position:fixed; inset:0; z-index:9999; background:var(--black);
+  display:flex; align-items:center; justify-content:center; flex-direction:column; gap:22px;
+  transition:opacity .6s ease, visibility .6s ease;
+}
+#loader.hide{opacity:0; visibility:hidden;}
+.logo-mark{
+  width:64px; height:64px; border-radius:16px; position:relative;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 40px rgba(61,139,255,0.55), 0 0 80px rgba(181,101,255,0.35);
+  animation:pulse-logo 1.8s ease-in-out infinite;
+}
+.logo-mark span{font-family:var(--font-display); font-weight:800; font-size:26px; color:#fff;}
+@keyframes pulse-logo{0%,100%{transform:scale(1);} 50%{transform:scale(1.08);}}
+.loader-bar{width:220px; height:3px; border-radius:3px; background:rgba(255,255,255,0.08); overflow:hidden;}
+.loader-bar i{display:block; height:100%; width:40%; background:linear-gradient(90deg,var(--neon-blue),var(--neon-purple)); animation:loadmove 1.1s ease-in-out infinite;}
+@keyframes loadmove{0%{transform:translateX(-100%);}100%{transform:translateX(340%);}}
+.loader-text{font-family:var(--font-display); letter-spacing:3px; font-size:11px; color:var(--muted); text-transform:uppercase;}
+
+/* ---------- Auth screen ---------- */
+#auth-screen{
+  position:fixed; inset:0; z-index:500; display:flex; align-items:center; justify-content:center;
+  transition:opacity .5s ease, visibility .5s ease;
+}
+#auth-screen.hidden{opacity:0; visibility:hidden; pointer-events:none;}
+.auth-card{
+  width:min(400px,92vw); padding:38px 32px 32px;
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:22px;
+  backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+  box-shadow:0 0 0 1px rgba(255,255,255,0.02), 0 30px 80px rgba(0,0,0,0.6), 0 0 60px rgba(106,27,154,0.15);
+  animation:fadeUp .6s ease;
+}
+@keyframes fadeUp{from{opacity:0; transform:translateY(18px);} to{opacity:1; transform:translateY(0);}}
+.auth-logo{display:flex; align-items:center; gap:12px; margin-bottom:26px;}
+.auth-logo .logo-mark{width:44px; height:44px; border-radius:12px; animation:none;}
+.auth-logo .logo-mark span{font-size:18px;}
+.auth-logo h1{font-family:var(--font-display); font-size:19px; font-weight:700; letter-spacing:0.5px;}
+.auth-logo p{font-size:11px; color:var(--muted); letter-spacing:2px; text-transform:uppercase;}
+.field{margin-bottom:16px;}
+.field label{display:block; font-size:12px; color:var(--muted); margin-bottom:7px; font-weight:500;}
+.field .input-wrap{position:relative;}
+.field input{
+  width:100%; padding:13px 14px 13px 40px; border-radius:12px; border:1px solid var(--glass-border);
+  background:rgba(255,255,255,0.03); color:var(--text); font-size:14px; transition:.25s;
+}
+.field input:focus{border-color:var(--neon-blue); background:rgba(61,139,255,0.06); box-shadow:0 0 0 3px rgba(61,139,255,0.12);}
+.field i{position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:13px;}
+.btn{
+  border:none; border-radius:12px; padding:13px 20px; font-weight:600; font-size:14px;
+  color:#fff; position:relative; overflow:hidden; transition:transform .2s ease, box-shadow .2s ease;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--purple)); width:100%; box-shadow:0 8px 24px rgba(61,139,255,0.25);}
+.btn-primary:hover{box-shadow:0 8px 30px rgba(181,101,255,0.4);}
+.btn-ghost{background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:var(--text); width:100%; margin-top:10px;}
+.btn-ghost:hover{background:rgba(255,255,255,0.09);}
+.btn-sm{padding:8px 14px; font-size:12.5px; border-radius:9px;}
+.btn-danger{background:rgba(255,92,122,0.14); color:var(--bad); border:1px solid rgba(255,92,122,0.3);}
+.btn-outline{background:transparent; border:1px solid var(--glass-border); color:var(--text);}
+.ripple{position:relative; overflow:hidden;}
+.auth-foot{margin-top:18px; text-align:center; font-size:12px; color:var(--muted);}
+
+/* ---------- App shell ---------- */
+#app{display:none; position:relative; z-index:1; min-height:100vh;}
+#app.show{display:flex;}
+
+/* Sidebar */
+#sidebar{
+  width:250px; flex-shrink:0; height:100vh; position:sticky; top:0;
+  background:rgba(10,10,13,0.6); border-right:1px solid var(--glass-border);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  display:flex; flex-direction:column; padding:22px 16px; z-index:40;
+  transition:transform .35s ease;
+}
+.brand{display:flex; align-items:center; gap:11px; padding:6px 8px 26px;}
+.brand .logo-mark{width:38px; height:38px; border-radius:10px; animation:none;}
+.brand .logo-mark span{font-size:16px;}
+.brand h2{font-family:var(--font-display); font-size:15px; font-weight:700; letter-spacing:0.4px;}
+.brand small{display:block; font-size:9.5px; color:var(--muted); letter-spacing:1.6px;}
+.nav-group{margin-bottom:6px;}
+.nav-label{font-size:10px; text-transform:uppercase; letter-spacing:1.6px; color:var(--muted); padding:14px 12px 8px; opacity:0.7;}
+.nav-item{
+  display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:11px; margin-bottom:3px;
+  color:var(--muted); font-size:13.5px; font-weight:500; position:relative; transition:.2s;
+}
+.nav-item i{width:16px; text-align:center; font-size:14px;}
+.nav-item:hover{background:rgba(255,255,255,0.05); color:var(--text);}
+.nav-item.active{
+  color:#fff; background:linear-gradient(90deg, rgba(61,139,255,0.18), rgba(181,101,255,0.14));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+.nav-item.active::before{
+  content:''; position:absolute; left:-16px; top:50%; transform:translateY(-50%);
+  width:3px; height:18px; border-radius:3px; background:linear-gradient(180deg,var(--neon-blue),var(--neon-purple));
+}
+.nav-badge{margin-left:auto; font-size:10px; background:rgba(255,92,122,0.18); color:var(--bad); padding:1px 7px; border-radius:20px; font-weight:700;}
+.sidebar-foot{margin-top:auto; padding-top:14px; border-top:1px solid var(--glass-border);}
+.mini-status{display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted); padding:8px 10px;}
+.dot{width:7px; height:7px; border-radius:50%; background:var(--good); box-shadow:0 0 8px var(--good); animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;} 50%{opacity:0.4;}}
+
+/* Main column */
+#main{flex:1; min-width:0; display:flex; flex-direction:column;}
+
+/* Topbar */
+#topbar{
+  height:72px; display:flex; align-items:center; gap:16px; padding:0 26px;
+  border-bottom:1px solid var(--glass-border); background:rgba(10,10,13,0.45);
+  backdrop-filter:blur(18px); position:sticky; top:0; z-index:30;
+}
+#burger{display:none; background:none; border:none; color:var(--text); font-size:18px;}
+.search-box{
+  flex:1; max-width:380px; display:flex; align-items:center; gap:10px;
+  background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); border-radius:12px; padding:10px 14px;
+  color:var(--muted); transition:.2s;
+}
+.search-box:focus-within{border-color:var(--neon-blue); background:rgba(61,139,255,0.05);}
+.search-box input{background:none; border:none; color:var(--text); font-size:13.5px; width:100%;}
+.search-box input::placeholder{color:var(--muted);}
+.topbar-right{margin-left:auto; display:flex; align-items:center; gap:18px;}
+.server-live{
+  display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted);
+  background:rgba(51,214,159,0.08); border:1px solid rgba(51,214,159,0.25); padding:7px 12px; border-radius:20px;
+}
+.icon-btn{
+  width:38px; height:38px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid var(--glass-border);
+  display:flex; align-items:center; justify-content:center; color:var(--text); font-size:14px; position:relative; transition:.2s;
+}
+.icon-btn:hover{background:rgba(255,255,255,0.08); color:var(--neon-blue);}
+.icon-btn .ping{position:absolute; top:6px; right:7px; width:7px; height:7px; border-radius:50%; background:var(--bad); box-shadow:0 0 6px var(--bad);}
+.admin-chip{display:flex; align-items:center; gap:10px; padding:6px 12px 6px 6px; border-radius:30px; background:rgba(255,255,255,0.04); border:1px solid var(--glass-border);}
+.avatar{width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--purple)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;}
+.admin-chip .name{font-size:12.5px; font-weight:600;}
+.admin-chip .role{font-size:10px; color:var(--muted);}
+
+/* Content */
+#content{padding:26px 30px 60px; flex:1;}
+.page{display:none; animation:fadeUp .45s ease;}
+.page.active{display:block;}
+.page-head{display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:22px; flex-wrap:wrap; gap:14px;}
+.page-head h1{font-family:var(--font-display); font-size:23px; font-weight:700;}
+.page-head p{color:var(--muted); font-size:13px; margin-top:4px;}
+.crumb{font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;}
+
+/* Cards / Glass */
+.glass-card{
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:var(--radius);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); position:relative; overflow:hidden;
+}
+.glass-card::before{
+  content:''; position:absolute; inset:0; border-radius:inherit; padding:1px;
+  background:linear-gradient(135deg, rgba(61,139,255,0.18), transparent 40%, rgba(181,101,255,0.14));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite:xor; mask-composite:exclude;
+  pointer-events:none;
+}
+.stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:18px; margin-bottom:24px;}
+.stat-card{padding:20px; transition:transform .3s ease, box-shadow .3s ease;}
+.stat-card:hover{transform:translateY(-4px); box-shadow:0 16px 34px rgba(0,0,0,0.4), 0 0 0 1px rgba(61,139,255,0.15);}
+.stat-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+.stat-icon{width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:15px;}
+.stat-card .stat-value{font-family:var(--font-display); font-size:26px; font-weight:700;}
+.stat-card .stat-label{font-size:12px; color:var(--muted); margin-top:2px;}
+.stat-trend{font-size:11px; font-weight:600; padding:3px 8px; border-radius:20px;}
+.trend-up{color:var(--good); background:rgba(51,214,159,0.1);}
+.trend-down{color:var(--bad); background:rgba(255,92,122,0.1);}
+
+.grid-2{display:grid; grid-template-columns:1.5fr 1fr; gap:18px; margin-bottom:22px;}
+.grid-2 .glass-card{padding:22px;}
+.card-title{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+.card-title h3{font-family:var(--font-display); font-size:14.5px; font-weight:600;}
+.card-title span{font-size:11.5px; color:var(--muted);}
+.chart-wrap{position:relative; height:230px;}
+
+/* Tables */
+.table-card{padding:0; overflow:hidden;}
+.table-toolbar{display:flex; align-items:center; gap:12px; padding:18px 20px; flex-wrap:wrap; border-bottom:1px solid var(--glass-border);}
+.table-toolbar .search-box{max-width:240px;}
+table{width:100%; border-collapse:collapse; font-size:13px;}
+thead th{
+  text-align:left; padding:12px 20px; font-size:10.5px; text-transform:uppercase; letter-spacing:1px;
+  color:var(--muted); background:rgba(255,255,255,0.02); border-bottom:1px solid var(--glass-border);
+}
+tbody td{padding:14px 20px; border-bottom:1px solid rgba(255,255,255,0.045); vertical-align:middle;}
+tbody tr{transition:background .2s;}
+tbody tr:hover{background:rgba(255,255,255,0.025);}
+tbody tr:last-child td{border-bottom:none;}
+.badge{display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:4px 10px; border-radius:20px;}
+.badge i{font-size:6px;}
+.b-connected{color:var(--good); background:rgba(51,214,159,0.12);}
+.b-pairing{color:var(--warn); background:rgba(255,183,77,0.12);}
+.b-waiting{color:var(--neon-blue); background:rgba(61,139,255,0.12);}
+.b-disconnected{color:var(--bad); background:rgba(255,92,122,0.12);}
+.b-expired{color:var(--muted); background:rgba(255,255,255,0.06);}
+.b-paid{color:var(--good); background:rgba(51,214,159,0.12);}
+.b-pending{color:var(--warn); background:rgba(255,183,77,0.12);}
+.b-processing{color:var(--neon-blue); background:rgba(61,139,255,0.12);}
+.b-completed{color:var(--good); background:rgba(51,214,159,0.12);}
+.b-cancelled{color:var(--bad); background:rgba(255,92,122,0.12);}
+.row-actions{display:flex; gap:8px;}
+.row-actions button{
+  width:30px; height:30px; border-radius:8px; border:1px solid var(--glass-border); background:rgba(255,255,255,0.03);
+  color:var(--muted); font-size:12px; display:flex; align-items:center; justify-content:center; transition:.2s;
+}
+.row-actions button:hover{color:#fff; background:rgba(61,139,255,0.15); border-color:var(--neon-blue);}
+.row-actions button.danger:hover{color:var(--bad); background:rgba(255,92,122,0.14); border-color:var(--bad);}
+.empty-state{padding:50px 20px; text-align:center; color:var(--muted);}
+.empty-state i{font-size:26px; margin-bottom:10px; opacity:0.5;}
+
+/* Pairing bot */
+.pairing-grid{display:grid; grid-template-columns:1fr 1.3fr; gap:20px; align-items:start;}
+.pairing-form{padding:26px;}
+.code-display{
+  margin-top:18px; padding:20px; border-radius:14px; text-align:center;
+  background:rgba(61,139,255,0.06); border:1px dashed rgba(61,139,255,0.35); display:none;
+}
+.code-display.show{display:block; animation:fadeUp .4s ease;}
+.code-display .code{font-family:var(--font-display); font-size:28px; letter-spacing:6px; font-weight:700; background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.code-display small{color:var(--muted); font-size:11.5px;}
+.status-track{display:flex; align-items:center; gap:6px; margin-top:16px;}
+.status-step{flex:1; height:5px; border-radius:6px; background:rgba(255,255,255,0.08); position:relative; overflow:hidden;}
+.status-step i{position:absolute; inset:0; background:linear-gradient(90deg,var(--neon-blue),var(--neon-purple)); width:0%; transition:width .5s ease;}
+
+.qr-backup{width:100%; aspect-ratio:1; border-radius:14px; background:repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0 10px, rgba(255,255,255,0.02) 10px 20px); display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px; border:1px solid var(--glass-border);}
+
+.bot-card{padding:18px; display:flex; flex-direction:column; gap:12px;}
+.bot-cards-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:18px;}
+.bot-head{display:flex; align-items:center; gap:12px;}
+.bot-avatar{width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,var(--blue),var(--purple)); display:flex; align-items:center; justify-content:center;}
+.bot-num{font-weight:600; font-size:13.5px;}
+.bot-meta{font-size:11.5px; color:var(--muted);}
+.bot-actions{display:flex; gap:8px; margin-top:auto;}
+
+/* Owner slots */
+.owner-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px;}
+.owner-card{padding:18px;}
+.owner-card .field{margin-bottom:10px;}
+.owner-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+.toggle{width:38px; height:21px; border-radius:20px; background:rgba(255,255,255,0.1); position:relative; transition:.25s; flex-shrink:0;}
+.toggle.on{background:linear-gradient(90deg,var(--blue),var(--purple));}
+.toggle i{position:absolute; top:2px; left:2px; width:17px; height:17px; border-radius:50%; background:#fff; transition:.25s;}
+.toggle.on i{left:19px;}
+
+/* Modal */
+.modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(6px); z-index:200; display:none; align-items:center; justify-content:center; padding:20px;}
+.modal-overlay.show{display:flex; animation:fadeUp .3s ease;}
+.modal{width:min(440px,94vw); padding:26px; max-height:88vh; overflow-y:auto;}
+.modal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+.modal-head h3{font-family:var(--font-display); font-size:16px;}
+.modal-head button{background:none; border:none; color:var(--muted); font-size:16px;}
+
+/* Checkout / QR payment */
+.checkout-wrap{display:flex; justify-content:center; padding:20px 0;}
+.qr-card{
+  width:min(380px,94vw); padding:28px; text-align:center; position:relative;
+  box-shadow:0 0 0 1px rgba(61,139,255,0.2), 0 0 50px rgba(106,27,154,0.25), 0 20px 60px rgba(0,0,0,0.5);
+}
+.qr-card h3{font-family:var(--font-display); font-size:16px; margin-bottom:4px;}
+.qr-card .sub{font-size:12px; color:var(--muted); margin-bottom:18px;}
+.qr-frame{
+  width:220px; height:220px; margin:0 auto 16px; border-radius:16px; padding:10px;
+  background:#fff; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 0 3px rgba(61,139,255,0.35), 0 0 30px rgba(181,101,255,0.35);
+}
+.amount-display{font-family:var(--font-display); font-size:24px; font-weight:700; margin:6px 0 4px; background:linear-gradient(135deg,var(--neon-blue),var(--neon-purple)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.countdown{font-size:12px; color:var(--warn); margin-bottom:18px;}
+.upload-drop{border:1px dashed var(--glass-border); border-radius:12px; padding:16px; font-size:12px; color:var(--muted); margin-top:14px; cursor:pointer; transition:.2s;}
+.upload-drop:hover{border-color:var(--neon-blue); color:var(--text);}
+
+/* Notifications feed */
+.notif-feed{padding:6px;}
+.notif-item{display:flex; gap:12px; padding:14px 16px; border-radius:12px; transition:.2s;}
+.notif-item:hover{background:rgba(255,255,255,0.03);}
+.notif-icon{width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:13px;}
+.notif-title{font-size:13px; font-weight:600;}
+.notif-time{font-size:11px; color:var(--muted); margin-top:2px;}
+
+/* Settings tabs */
+.tabs{display:flex; gap:6px; margin-bottom:20px; flex-wrap:wrap; background:rgba(255,255,255,0.03); padding:5px; border-radius:12px; width:fit-content;}
+.tab-btn{padding:9px 16px; border-radius:9px; font-size:12.5px; color:var(--muted); background:none; border:none; font-weight:600;}
+.tab-btn.active{background:linear-gradient(135deg,var(--blue),var(--purple)); color:#fff;}
+.settings-panel{display:none;}
+.settings-panel.active{display:block;}
+.form-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+
+/* Toast */
+#toast-stack{position:fixed; bottom:24px; right:24px; z-index:999; display:flex; flex-direction:column; gap:10px;}
+.toast{
+  padding:13px 18px; border-radius:12px; background:rgba(18,20,26,0.95); border:1px solid var(--glass-border);
+  backdrop-filter:blur(10px); display:flex; align-items:center; gap:10px; font-size:12.5px; min-width:230px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.5); animation:toastIn .35s ease;
+}
+@keyframes toastIn{from{opacity:0; transform:translateX(30px);} to{opacity:1; transform:translateX(0);}}
+.toast i{font-size:14px;}
+.toast.success i{color:var(--good);}
+.toast.info i{color:var(--neon-blue);}
+.toast.error i{color:var(--bad);}
+
+/* Skeleton */
+.skeleton{background:linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 37%, rgba(255,255,255,0.04) 63%); background-size:400% 100%; animation:shimmer 1.4s infinite; border-radius:8px;}
+@keyframes shimmer{0%{background-position:100% 50%;} 100%{background-position:0% 50%;}}
+
+.hint{font-size:11.5px; color:var(--muted); margin-top:10px; line-height:1.5;}
+.section-divider{height:1px; background:var(--glass-border); margin:22px 0;}
+
+/* Mobile */
+@media(max-width:960px){
+  #sidebar{position:fixed; left:0; top:0; transform:translateX(-100%); z-index:100; box-shadow:0 0 60px rgba(0,0,0,0.6);}
+  #sidebar.open{transform:translateX(0);}
+  #burger{display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border);}
+  .grid-2{grid-template-columns:1fr;}
+  .pairing-grid{grid-template-columns:1fr;}
+  .admin-chip .name, .admin-chip .role{display:none;}
+  .search-box{max-width:none;}
+  #content{padding:18px 16px 50px;}
+}
+</style>
+</head>
+<body>
+
+<div id="bg-field"><canvas id="bg-canvas"></canvas><div class="grid-overlay"></div></div>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="logo-mark"><span>A</span></div>
+  <div class="loader-bar"><i></i></div>
+  <div class="loader-text">Initializing Arcall Store</div>
+</div>
+
+<!-- Auth -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-mark"><span>A</span></div>
+      <div>
+        <h1>ARCALL STORE</h1>
+        <p>Admin Console</p>
+      </div>
+    </div>
+    <div class="field">
+      <label>Admin Email</label>
+      <div class="input-wrap"><i class="fa-regular fa-envelope"></i><input id="login-email" type="text" placeholder="admin@arcall.store" value="admin@arcall.store"></div>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <div class="input-wrap"><i class="fa-solid fa-lock"></i><input id="login-pass" type="password" placeholder="••••••••" value="••••••••"></div>
+    </div>
+    <button class="btn btn-primary ripple" id="login-btn"><i class="fa-solid fa-right-to-bracket"></i> Sign In</button>
+    <button class="btn btn-ghost" id="demo-btn"><i class="fa-solid fa-bolt"></i> Continue in Demo Mode</button>
+    <p class="auth-foot">This is a front-end prototype — auth is simulated, no real credentials are sent anywhere.</p>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="logo-mark"><span>A</span></div>
+      <div><h2>ARCALL STORE</h2><small>CONTROL PANEL</small></div>
+    </div>
+    <nav id="nav-list">
+      <div class="nav-group">
+        <div class="nav-item active" data-page="dashboard"><i class="fa-solid fa-chart-pie"></i>Dashboard</div>
+        <div class="nav-item" data-page="pairing"><i class="fa-brands fa-whatsapp"></i>Pairing Bot</div>
+        <div class="nav-item" data-page="mybots"><i class="fa-solid fa-robot"></i>My Bots</div>
+      </div>
+      <div class="nav-label">Commerce</div>
+      <div class="nav-group">
+        <div class="nav-item" data-page="products"><i class="fa-solid fa-box-open"></i>Products</div>
+        <div class="nav-item" data-page="orders"><i class="fa-solid fa-receipt"></i>Orders</div>
+        <div class="nav-item" data-page="customers"><i class="fa-solid fa-users"></i>Customers</div>
+      </div>
+      <div class="nav-label">Control</div>
+      <div class="nav-group">
+        <div class="nav-item" data-page="owner"><i class="fa-solid fa-user-shield"></i>Owner Access</div>
+        <div class="nav-item" data-page="analytics"><i class="fa-solid fa-chart-line"></i>Analytics</div>
+        <div class="nav-item" data-page="notifications"><i class="fa-solid fa-bell"></i>Notifications<span class="nav-badge" id="notif-count">3</span></div>
+      </div>
+      <div class="nav-label">Account</div>
+      <div class="nav-group">
+        <div class="nav-item" data-page="settings"><i class="fa-solid fa-gear"></i>Settings</div>
+        <div class="nav-item" data-page="profile"><i class="fa-regular fa-user"></i>Profile</div>
+        <div class="nav-item" id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i>Logout</div>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="mini-status"><span class="dot"></span> All systems operational</div>
+    </div>
+  </aside>
+
+  <div id="main">
+    <header id="topbar">
+      <button id="burger"><i class="fa-solid fa-bars"></i></button>
+      <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input placeholder="Search bots, orders, customers…"></div>
+      <div class="topbar-right">
+        <div class="server-live"><span class="dot"></span> Server Live · <span id="uptime-tick">00:00:00</span></div>
+        <button class="icon-btn" title="Notifications" data-page-link="notifications"><i class="fa-regular fa-bell"></i><span class="ping"></span></button>
+        <div class="admin-chip">
+          <div class="avatar">DA</div>
+          <div><div class="name">Dwi Admin</div><div class="role">Administrator #1</div></div>
+        </div>
+      </div>
+    </header>
+
+    <main id="content">
+
+      <!-- DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head">
+          <div><div class="crumb">Overview</div><h1>Dashboard</h1><p>Real-time snapshot of your bot network and store performance.</p></div>
+        </div>
+        <div class="stat-grid" id="stat-grid"></div>
+        <div class="grid-2">
+          <div class="glass-card">
+            <div class="card-title"><h3>Pairing Statistics</h3><span>Last 7 days</span></div>
+            <div class="chart-wrap"><canvas id="chart-pairing"></canvas></div>
+          </div>
+          <div class="glass-card">
+            <div class="card-title"><h3>Active Bot Statistics</h3><span>By status</span></div>
+            <div class="chart-wrap"><canvas id="chart-bots"></canvas></div>
+          </div>
+        </div>
+        <div class="glass-card" style="padding:22px;">
+          <div class="card-title"><h3>Sales Statistics</h3><span>Last 7 days</span></div>
+          <div class="chart-wrap" style="height:260px;"><canvas id="chart-sales"></canvas></div>
+        </div>
+      </section>
+
+      <!-- PAIRING BOT -->
+      <section class="page" id="page-pairing">
+        <div class="page-head"><div><div class="crumb">WhatsApp Engine</div><h1>Pairing Bot</h1><p>Connect a WhatsApp number to spin up a new bot session.</p></div></div>
+        <div class="pairing-grid">
+          <div class="glass-card pairing-form">
+            <div class="field">
+              <label>WhatsApp Number</label>
+              <div class="input-wrap"><i class="fa-solid fa-phone"></i><input id="pair-number" placeholder="e.g. 62812xxxxxxx"></div>
+            </div>
+            <button class="btn btn-primary ripple" id="pair-generate"><i class="fa-solid fa-link"></i> Generate Pairing Code</button>
+            <div class="code-display" id="pair-code-box">
+              <div class="code" id="pair-code">••••-••••</div>
+              <small>Enter this code inside WhatsApp → Linked Devices</small>
+              <div class="status-track"><div class="status-step"><i id="step1"></i></div><div class="status-step"><i id="step2"></i></div><div class="status-step"><i id="step3"></i></div></div>
+              <p class="hint" id="pair-status-text">Waiting for device confirmation…</p>
+            </div>
+            <div class="section-divider"></div>
+            <p class="hint"><i class="fa-solid fa-circle-info"></i> Session controls</p>
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm"><i class="fa-solid fa-rotate"></i> Restart Session</button>
+              <button class="btn btn-outline btn-sm"><i class="fa-solid fa-plug-circle-xmark"></i> Disconnect</button>
+              <button class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i> Delete Session</button>
+            </div>
+          </div>
+          <div>
+            <div class="glass-card table-card" style="margin-bottom:18px;">
+              <div class="table-toolbar"><h3 style="font-family:var(--font-display); font-size:14px;">Pairing History</h3></div>
+              <table>
+                <thead><tr><th>Number</th><th>Status</th><th>Time</th><th></th></tr></thead>
+                <tbody id="pairing-history-body"></tbody>
+              </table>
+            </div>
+            <div class="glass-card" style="padding:20px;">
+              <div class="card-title"><h3>QR Backup</h3><span>Fallback method</span></div>
+              <div class="qr-frame" style="background:#fff; margin:0 auto;">
+                <svg width="150" height="150" viewBox="0 0 100 100">
+                  <rect width="100" height="100" fill="#fff"/>
+                  <g fill="#0B0B0B">
+                  <rect x="4" y="4" width="22" height="22"/><rect x="8" y="8" width="14" height="14" fill="#fff"/><rect x="11" y="11" width="8" height="8"/>
+                  <rect x="74" y="4" width="22" height="22"/><rect x="78" y="8" width="14" height="14" fill="#fff"/><rect x="81" y="11" width="8" height="8"/>
+                  <rect x="4" y="74" width="22" height="22"/><rect x="8" y="78" width="14" height="14" fill="#fff"/><rect x="11" y="81" width="8" height="8"/>
+                  <rect x="32" y="4" width="4" height="4"/><rect x="40" y="4" width="4" height="4"/><rect x="52" y="4" width="4" height="4"/><rect x="60" y="4" width="4" height="4"/>
+                  <rect x="32" y="12" width="4" height="4"/><rect x="44" y="12" width="4" height="4"/><rect x="56" y="12" width="4" height="4"/>
+                  <rect x="32" y="20" width="4" height="4"/><rect x="48" y="20" width="4" height="4"/><rect x="64" y="20" width="4" height="4"/>
+                  <rect x="30" y="32" width="4" height="4"/><rect x="40" y="32" width="4" height="4"/><rect x="52" y="32" width="4" height="4"/><rect x="66" y="32" width="4" height="4"/><rect x="80" y="32" width="4" height="4"/>
+                  <rect x="34" y="42" width="4" height="4"/><rect x="46" y="42" width="4" height="4"/><rect x="60" y="42" width="4" height="4"/><rect x="74" y="42" width="4" height="4"/>
+                  <rect x="30" y="52" width="4" height="4"/><rect x="42" y="52" width="4" height="4"/><rect x="56" y="52" width="4" height="4"/><rect x="70" y="52" width="4" height="4"/><rect x="84" y="52" width="4" height="4"/>
+                  <rect x="34" y="62" width="4" height="4"/><rect x="48" y="62" width="4" height="4"/><rect x="62" y="62" width="4" height="4"/><rect x="78" y="62" width="4" height="4"/>
+                  <rect x="32" y="80" width="4" height="4"/><rect x="44" y="80" width="4" height="4"/><rect x="60" y="80" width="4" height="4"/><rect x="72" y="80" width="4" height="4"/><rect x="88" y="80" width="4" height="4"/>
+                  <rect x="34" y="90" width="4" height="4"/><rect x="50" y="90" width="4" height="4"/><rect x="66" y="90" width="4" height="4"/><rect x="82" y="90" width="4" height="4"/>
+                  </g>
+                </svg>
+              </div>
+              <p class="hint" style="text-align:center;">Symbolic placeholder — replaced by the real Baileys QR payload on a live server.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MY BOTS -->
+      <section class="page" id="page-mybots">
+        <div class="page-head">
+          <div><div class="crumb">Fleet</div><h1>My Bots</h1><p>All bot sessions linked to your ARCALL STORE account.</p></div>
+          <button class="btn btn-primary ripple btn-sm" data-goto="pairing"><i class="fa-solid fa-plus"></i> Pair New Bot</button>
+        </div>
+        <div class="bot-cards-grid" id="bots-grid"></div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section class="page" id="page-products">
+        <div class="page-head">
+          <div><div class="crumb">Commerce</div><h1>Products</h1><p>Manage digital products across all categories.</p></div>
+          <button class="btn btn-primary ripple btn-sm" id="add-product-btn"><i class="fa-solid fa-plus"></i> Add Product</button>
+        </div>
+        <div class="glass-card table-card">
+          <div class="table-toolbar">
+            <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="product-search" placeholder="Search products…"></div>
+            <select id="product-filter" style="background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); color:var(--text); padding:9px 12px; border-radius:10px; font-size:12.5px;">
+              <option value="">All Categories</option>
+              <option>WhatsApp Bot</option><option>Premium Apps</option><option>Digital Products</option><option>Source Code</option><option>Website Services</option>
+            </select>
+          </div>
+          <table>
+            <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+            <tbody id="products-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ORDERS -->
+      <section class="page" id="page-orders">
+        <div class="page-head"><div><div class="crumb">Commerce</div><h1>Orders</h1><p>Track and update customer order status.</p></div></div>
+        <div class="glass-card table-card">
+          <div class="table-toolbar">
+            <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="order-search" placeholder="Search order ID or customer…"></div>
+          </div>
+          <table>
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Product</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody id="orders-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section class="page" id="page-customers">
+        <div class="page-head"><div><div class="crumb">Commerce</div><h1>Customers</h1><p>Everyone who has purchased from ARCALL STORE.</p></div></div>
+        <div class="glass-card table-card">
+          <div class="table-toolbar">
+            <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="customer-search" placeholder="Search customers…"></div>
+          </div>
+          <table>
+            <thead><tr><th>Customer</th><th>Orders</th><th>Total Spent</th><th>Status</th></tr></thead>
+            <tbody id="customers-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- OWNER ACCESS -->
+      <section class="page" id="page-owner">
+        <div class="page-head"><div><div class="crumb">Control · Admin Only</div><h1>Owner Access</h1><p>Register up to 7 owner numbers per bot for exclusive owner commands.</p></div></div>
+        <div class="owner-grid" id="owner-grid"></div>
+        <div class="hint" style="margin-top:16px;"><i class="fa-solid fa-shield-halved"></i> Only these registered numbers can execute Owner-level bot commands (broadcast, restart, ban, maintenance mode, etc). Duplicate numbers are automatically blocked.</div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="page" id="page-analytics">
+        <div class="page-head"><div><div class="crumb">Insights</div><h1>Analytics</h1><p>Deeper breakdown of pairing, activity and revenue.</p></div></div>
+        <div class="grid-2">
+          <div class="glass-card" style="padding:22px;"><div class="card-title"><h3>Daily / Weekly / Monthly Pairing</h3></div><div class="chart-wrap"><canvas id="chart-pairing-period"></canvas></div></div>
+          <div class="glass-card" style="padding:22px;"><div class="card-title"><h3>User Activity</h3></div><div class="chart-wrap"><canvas id="chart-user-activity"></canvas></div></div>
+        </div>
+        <div class="glass-card" style="padding:22px;"><div class="card-title"><h3>Revenue Statistics</h3></div><div class="chart-wrap" style="height:260px;"><canvas id="chart-revenue"></canvas></div></div>
+      </section>
+
+      <!-- NOTIFICATIONS -->
+      <section class="page" id="page-notifications">
+        <div class="page-head"><div><div class="crumb">Live Feed</div><h1>Notifications</h1><p>Real-time events streamed from your bot network.</p></div>
+          <button class="btn btn-outline btn-sm" id="clear-notifs"><i class="fa-solid fa-broom"></i> Clear All</button>
+        </div>
+        <div class="glass-card notif-feed" id="notif-feed"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="page-settings">
+        <div class="page-head"><div><div class="crumb">Configuration</div><h1>Settings</h1><p>Control every part of your platform from one place.</p></div></div>
+        <div class="tabs" id="settings-tabs">
+          <button class="tab-btn active" data-tab="general">General</button>
+          <button class="tab-btn" data-tab="bot">Bot</button>
+          <button class="tab-btn" data-tab="website">Website</button>
+          <button class="tab-btn" data-tab="security">Security</button>
+          <button class="tab-btn" data-tab="api">API</button>
+        </div>
+        <div class="glass-card" style="padding:24px;">
+          <div class="settings-panel active" data-panel="general">
+            <div class="form-grid">
+              <div class="field"><label>Store Name</label><input class="fake-input" value="ARCALL STORE"></div>
+              <div class="field"><label>Support WhatsApp</label><input class="fake-input" value="+62 812-0000-0000"></div>
+              <div class="field"><label>Timezone</label><input class="fake-input" value="Asia/Jakarta (GMT+7)"></div>
+              <div class="field"><label>Currency</label><input class="fake-input" value="IDR"></div>
+            </div>
+          </div>
+          <div class="settings-panel" data-panel="bot">
+            <div class="form-grid">
+              <div class="field"><label>Auto Reconnect</label><input class="fake-input" value="Enabled"></div>
+              <div class="field"><label>Session Timeout</label><input class="fake-input" value="30 minutes"></div>
+              <div class="field"><label>Max Bots per Admin</label><input class="fake-input" value="10"></div>
+              <div class="field"><label>Default Owner Slots</label><input class="fake-input" value="7"></div>
+            </div>
+          </div>
+          <div class="settings-panel" data-panel="website">
+            <div class="form-grid">
+              <div class="field"><label>Theme</label><input class="fake-input" value="Premium Dark"></div>
+              <div class="field"><label>Primary Accent</label><input class="fake-input" value="Neon Blue / Neon Purple"></div>
+            </div>
+          </div>
+          <div class="settings-panel" data-panel="security">
+            <div class="form-grid">
+              <div class="field"><label>JWT Expiry</label><input class="fake-input" value="24 hours"></div>
+              <div class="field"><label>Rate Limit</label><input class="fake-input" value="100 requests / 15 min"></div>
+              <div class="field"><label>CSRF Protection</label><input class="fake-input" value="Enabled"></div>
+              <div class="field"><label>Helmet Security</label><input class="fake-input" value="Enabled"></div>
+            </div>
+          </div>
+          <div class="settings-panel" data-panel="api">
+            <div class="field"><label>API Base URL</label><input class="fake-input" value="https://api.arcall.store/v1"></div>
+            <div class="field"><label>API Key</label><input class="fake-input" value="arc_live_••••••••••••3f2c"></div>
+          </div>
+          <button class="btn btn-primary ripple btn-sm" style="margin-top:10px;" id="save-settings"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="page" id="page-profile">
+        <div class="page-head"><div><div class="crumb">Account</div><h1>Profile</h1><p>Administrator #1 of 2 registered admins.</p></div></div>
+        <div class="glass-card" style="padding:26px; max-width:520px;">
+          <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px;">
+            <div class="avatar" style="width:56px; height:56px; font-size:18px;">DA</div>
+            <div><h3 style="font-family:var(--font-display);">Dwi Admin</h3><p class="hint" style="margin:0;">admin@arcall.store · Full Access</p></div>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>Display Name</label><input class="fake-input" value="Dwi Admin"></div>
+            <div class="field"><label>Role</label><input class="fake-input" value="Administrator #1"></div>
+          </div>
+          <button class="btn btn-outline btn-sm" style="margin-top:8px;"><i class="fa-solid fa-key"></i> Change Password</button>
+        </div>
+      </section>
+
+      <!-- CHECKOUT (QR Payment) -->
+      <section class="page" id="page-checkout">
+        <div class="page-head"><div><div class="crumb">Customer Checkout</div><h1>Complete Payment</h1><p>Preview of the customer-facing QRIS payment screen.</p></div></div>
+        <div class="checkout-wrap">
+          <div class="glass-card qr-card">
+            <h3>Scan QRIS to Pay</h3>
+            <p class="sub">Order #ARC-88231</p>
+            <div class="qr-frame">
+              <svg width="170" height="170" viewBox="0 0 100 100">
+                <rect width="100" height="100" fill="#fff"/>
+                <g fill="#0B0B0B">
+                <rect x="4" y="4" width="20" height="20"/><rect x="8" y="8" width="12" height="12" fill="#fff"/><rect x="11" y="11" width="6" height="6"/>
+                <rect x="76" y="4" width="20" height="20"/><rect x="80" y="8" width="12" height="12" fill="#fff"/><rect x="83" y="11" width="6" height="6"/>
+                <rect x="4" y="76" width="20" height="20"/><rect x="8" y="80" width="12" height="12" fill="#fff"/><rect x="11" y="83" width="6" height="6"/>
+                <rect x="30" y="8" width="4" height="4"/><rect x="40" y="8" width="4" height="4"/><rect x="54" y="8" width="4" height="4"/><rect x="64" y="8" width="4" height="4"/>
+                <rect x="34" y="18" width="4" height="4"/><rect x="46" y="18" width="4" height="4"/><rect x="60" y="18" width="4" height="4"/>
+                <rect x="30" y="30" width="4" height="4"/><rect x="42" y="30" width="4" height="4"/><rect x="56" y="30" width="4" height="4"/><rect x="70" y="30" width="4" height="4"/><rect x="82" y="30" width="4" height="4"/>
+                <rect x="36" y="40" width="4" height="4"/><rect x="48" y="40" width="4" height="4"/><rect x="62" y="40" width="4" height="4"/><rect x="76" y="40" width="4" height="4"/>
+                <rect x="30" y="50" width="4" height="4"/><rect x="44" y="50" width="4" height="4"/><rect x="58" y="50" width="4" height="4"/><rect x="72" y="50" width="4" height="4"/><rect x="86" y="50" width="4" height="4"/>
+                <rect x="36" y="60" width="4" height="4"/><rect x="50" y="60" width="4" height="4"/><rect x="64" y="60" width="4" height="4"/><rect x="80" y="60" width="4" height="4"/>
+                <rect x="30" y="72" width="4" height="4"/><rect x="46" y="72" width="4" height="4"/><rect x="60" y="72" width="4" height="4"/><rect x="74" y="72" width="4" height="4"/><rect x="88" y="72" width="4" height="4"/>
+                <rect x="36" y="84" width="4" height="4"/><rect x="50" y="84" width="4" height="4"/><rect x="66" y="84" width="4" height="4"/><rect x="82" y="84" width="4" height="4"/>
+                <rect x="36" y="90" width="4" height="4"/><rect x="52" y="90" width="4" height="4"/><rect x="68" y="90" width="4" height="4"/><rect x="84" y="90" width="4" height="4"/>
+                </g>
+              </svg>
+            </div>
+            <div class="amount-display">Rp 150.000</div>
+            <p class="sub">Total amount due</p>
+            <div class="countdown"><i class="fa-regular fa-clock"></i> Expires in <span id="qr-countdown">14:59</span></div>
+            <div class="upload-drop" id="upload-proof"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Payment Proof</div>
+            <p class="hint">Admin can replace this QRIS image anytime from Settings → Website, without touching source code.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Product modal -->
+<div class="modal-overlay" id="product-modal">
+  <div class="glass-card modal">
+    <div class="modal-head"><h3 id="product-modal-title">Add Product</h3><button id="close-product-modal"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="field"><label>Product Name</label><input class="fake-input" id="pm-name" placeholder="e.g. Premium WA Bot License"></div>
+    <div class="field"><label>Category</label>
+      <select class="fake-input" id="pm-category">
+        <option>WhatsApp Bot</option><option>Premium Apps</option><option>Digital Products</option><option>Source Code</option><option>Website Services</option>
+      </select>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>Price (Rp)</label><input class="fake-input" id="pm-price" type="number" placeholder="150000"></div>
+      <div class="field"><label>Stock</label><input class="fake-input" id="pm-stock" type="number" placeholder="99"></div>
+    </div>
+    <div class="field"><label>Description</label><textarea class="fake-input" id="pm-desc" rows="3" placeholder="Short description…"></textarea></div>
+    <button class="btn btn-primary ripple" id="save-product"><i class="fa-solid fa-check"></i> Save Product</button>
+  </div>
+</div>
+
+<div id="toast-stack"></div>
+
+<script>
+/* ============ Utility ============ */
+const $ = (s,ctx=document)=>ctx.querySelector(s);
+const $$ = (s,ctx=document)=>[...ctx.querySelectorAll(s)];
+const rupiah = n => 'Rp ' + n.toLocaleString('id-ID');
+const store = {
+  get(k,d){ try{ const v = JSON.parse(localStorage.getItem('arcall_'+k)); return v ?? d; } catch(e){ return d; } },
+  set(k,v){ localStorage.setItem('arcall_'+k, JSON.stringify(v)); }
+};
+
+function toast(msg, type='info', icon='fa-solid fa-circle-check'){
+  const el = document.createElement('div');
+  el.className = 'toast '+type;
+  el.innerHTML = `<i class="${icon}"></i><span>${msg}</span>`;
+  $('#toast-stack').appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .4s, transform .4s'; el.style.opacity='0'; el.style.transform='translateX(30px)'; setTimeout(()=>el.remove(),400); }, 3600);
+}
+
+/* ============ Ambient canvas particles ============ */
+(function(){
+  const canvas = $('#bg-canvas'); const ctx = canvas.getContext('2d');
+  let w,h,particles=[];
+  function resize(){ w=canvas.width=innerWidth; h=canvas.height=innerHeight; }
+  resize(); addEventListener('resize', resize);
+  const N = Math.min(60, Math.floor(innerWidth/28));
+  for(let i=0;i<N;i++){ particles.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.6+0.4,vx:(Math.random()-0.5)*0.15,vy:(Math.random()-0.5)*0.15}); }
+  function tick(){
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = 'rgba(120,170,255,0.55)';
+    particles.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>w) p.vx*=-1; if(p.y<0||p.y>h) p.vy*=-1;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+    });
+    for(let i=0;i<particles.length;i++){
+      for(let j=i+1;j<particles.length;j++){
+        const a=particles[i], b=particles[j]; const d=Math.hypot(a.x-b.x,a.y-b.y);
+        if(d<120){ ctx.strokeStyle=`rgba(140,120,255,${0.12*(1-d/120)})`; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ============ Loader -> Auth ============ */
+window.addEventListener('load', ()=>{
+  setTimeout(()=>{ $('#loader').classList.add('hide'); }, 1400);
+});
+
+function enterApp(){
+  $('#auth-screen').classList.add('hidden');
+  setTimeout(()=>{ $('#app').classList.add('show'); startClock(); }, 300);
+  toast('Signed in — welcome back, Dwi.', 'success', 'fa-solid fa-circle-check');
+}
+$('#login-btn').addEventListener('click', enterApp);
+$('#demo-btn').addEventListener('click', enterApp);
+$('#logout-btn').addEventListener('click', ()=>{
+  $('#app').classList.remove('show');
+  $('#auth-screen').classList.remove('hidden');
+  toast('Signed out safely.', 'info', 'fa-solid fa-circle-info');
+});
+
+/* ============ Navigation ============ */
+function goPage(name){
+  $$('.nav-item[data-page]').forEach(n=>n.classList.toggle('active', n.dataset.page===name));
+  $$('.page').forEach(p=>p.classList.remove('active'));
+  const target = $('#page-'+name);
+  if(target) target.classList.add('active');
+  $('#sidebar').classList.remove('open');
+}
+$$('.nav-item[data-page]').forEach(n=> n.addEventListener('click', ()=> goPage(n.dataset.page)) );
+$$('[data-goto]').forEach(b=> b.addEventListener('click', ()=> goPage(b.dataset.goto)) );
+$$('[data-page-link]').forEach(b=> b.addEventListener('click', ()=> goPage(b.dataset.pageLink)) );
+$('#burger').addEventListener('click', ()=> $('#sidebar').classList.toggle('open'));
+
+/* ============ Clock / uptime ============ */
+let startTime = Date.now();
+function startClock(){
+  setInterval(()=>{
+    const s = Math.floor((Date.now()-startTime)/1000);
+    const hh = String(Math.floor(s/3600)).padStart(2,'0');
+    const mm = String(Math.floor((s%3600)/60)).padStart(2,'0');
+    const ss = String(s%60).padStart(2,'0');
+    $('#uptime-tick').textContent = `${hh}:${mm}:${ss}`;
+  }, 1000);
+}
+
+/* ============ Dashboard stats ============ */
+const stats = [
+  {label:'Total Users', value:'12,480', icon:'fa-solid fa-users', trend:'+4.2%', up:true},
+  {label:'Active Bots', value:'86', icon:'fa-solid fa-robot', trend:'+2 today', up:true},
+  {label:'Pairing Today', value:'23', icon:'fa-brands fa-whatsapp', trend:'+18%', up:true},
+  {label:'Total Products', value:'54', icon:'fa-solid fa-box-open', trend:'stable', up:true},
+  {label:'Orders Today', value:'17', icon:'fa-solid fa-receipt', trend:'-3.1%', up:false},
+  {label:'Online Users', value:'342', icon:'fa-solid fa-signal', trend:'live', up:true},
+];
+function renderStats(){
+  $('#stat-grid').innerHTML = stats.map(s=>`
+    <div class="glass-card stat-card">
+      <div class="stat-top">
+        <div class="stat-icon" style="background:linear-gradient(135deg, rgba(61,139,255,0.18), rgba(181,101,255,0.18)); color:var(--neon-blue);"><i class="${s.icon}"></i></div>
+        <span class="stat-trend ${s.up?'trend-up':'trend-down'}">${s.trend}</span>
+      </div>
+      <div class="stat-value">${s.value}</div>
+      <div class="stat-label">${s.label}</div>
+    </div>`).join('');
+}
+renderStats();
+
+/* ============ Charts ============ */
+Chart.defaults.color = '#8A8FA3';
+Chart.defaults.font.family = 'Inter';
+const gridOpt = { grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8A8FA3'} };
+
+new Chart($('#chart-pairing'), { type:'line', data:{ labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], datasets:[{ label:'Pairings', data:[12,19,14,26,22,30,23], borderColor:'#3D8BFF', backgroundColor:'rgba(61,139,255,0.15)', fill:true, tension:0.4, pointBackgroundColor:'#3D8BFF' }]}, options:{ plugins:{legend:{display:false}}, scales:{x:gridOpt,y:gridOpt} } });
+
+new Chart($('#chart-bots'), { type:'doughnut', data:{ labels:['Connected','Pairing','Waiting','Disconnected'], datasets:[{ data:[58,9,12,7], backgroundColor:['#33D69F','#FFB74D','#3D8BFF','#FF5C7A'], borderWidth:0 }]}, options:{ plugins:{legend:{position:'bottom', labels:{boxWidth:10, padding:14}}} } });
+
+new Chart($('#chart-sales'), { type:'bar', data:{ labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], datasets:[{ label:'Sales (Rp)', data:[1200000,1800000,900000,2100000,1700000,2600000,2300000], backgroundColor:'rgba(181,101,255,0.55)', borderRadius:8 }]}, options:{ plugins:{legend:{display:false}}, scales:{x:gridOpt,y:gridOpt} } });
+
+new Chart($('#chart-pairing-period'), { type:'bar', data:{ labels:['Daily','Weekly','Monthly'], datasets:[{ label:'Pairings', data:[23,142,540], backgroundColor:['#3D8BFF','#6A1B9A','#B565FF'], borderRadius:8 }]}, options:{ plugins:{legend:{display:false}}, scales:{x:gridOpt,y:gridOpt} } });
+
+new Chart($('#chart-user-activity'), { type:'radar', data:{ labels:['Chat','Purchases','Support','Pairing','Broadcast'], datasets:[{ label:'Activity', data:[80,55,40,70,35], borderColor:'#3D8BFF', backgroundColor:'rgba(61,139,255,0.2)' }]}, options:{ plugins:{legend:{display:false}}, scales:{ r:{ grid:{color:'rgba(255,255,255,0.08)'}, angleLines:{color:'rgba(255,255,255,0.08)'}, pointLabels:{color:'#8A8FA3', font:{size:10}}, ticks:{display:false} } } } });
+
+new Chart($('#chart-revenue'), { type:'line', data:{ labels:['Wk1','Wk2','Wk3','Wk4'], datasets:[{ label:'Revenue', data:[8200000,9600000,7400000,11200000], borderColor:'#B565FF', backgroundColor:'rgba(181,101,255,0.15)', fill:true, tension:0.4 }]}, options:{ plugins:{legend:{display:false}}, scales:{x:gridOpt,y:gridOpt} } });
+
+/* ============ Pairing Bot ============ */
+let pairTimer=null;
+$('#pair-generate').addEventListener('click', ()=>{
+  const num = $('#pair-number').value.trim();
+  if(!num){ toast('Enter a WhatsApp number first.', 'error', 'fa-solid fa-triangle-exclamation'); return; }
+  const code = Math.random().toString(36).slice(2,6).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+  $('#pair-code').textContent = code;
+  $('#pair-code-box').classList.add('show');
+  $('#pair-status-text').textContent = 'Waiting for device confirmation…';
+  ['step1','step2','step3'].forEach(id=> $('#'+id).style.width='0%');
+  clearInterval(pairTimer);
+  let stage=0;
+  pairTimer = setInterval(()=>{
+    stage++;
+    if(stage===1){ $('#step1').style.width='100%'; $('#pair-status-text').textContent='Pairing code sent to device…'; }
+    if(stage===2){ $('#step2').style.width='100%'; $('#pair-status-text').textContent='Establishing secure session…'; }
+    if(stage===3){
+      $('#step3').style.width='100%'; $('#pair-status-text').textContent='Connected successfully!';
+      clearInterval(pairTimer);
+      addPairingHistory(num,'connected');
+      addBot(num);
+      pushNotification('Bot Connected', `+${num} linked successfully via Baileys.`, 'fa-brands fa-whatsapp', 'good');
+      toast('WhatsApp number connected.', 'success');
+    }
+  }, 900);
+});
+
+let pairingHistory = store.get('pairingHistory', [
+  {num:'62812xxxxxx1', status:'connected', time:'09:14'},
+  {num:'62813xxxxxx2', status:'expired', time:'08:02'},
+]);
+function saveHistory(){ store.set('pairingHistory', pairingHistory); }
+function addPairingHistory(num,status){
+  pairingHistory.unshift({num: num||'62xxxxxxxxx', status, time:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})});
+  saveHistory(); renderPairingHistory();
+}
+function renderPairingHistory(){
+  $('#pairing-history-body').innerHTML = pairingHistory.slice(0,8).map(h=>`
+    <tr><td>+${h.num}</td><td><span class="badge b-${h.status}"><i class="fa-solid fa-circle"></i>${h.status}</span></td><td>${h.time}</td>
+    <td><div class="row-actions"><button title="Restart"><i class="fa-solid fa-rotate"></i></button></div></td></tr>`).join('');
+}
+renderPairingHistory();
+
+/* ============ My Bots ============ */
+let bots = store.get('bots', [
+  {num:'62812xxxxxx1', status:'connected', owners:3, uptime:'2d 4h'},
+  {num:'62813xxxxxx2', status:'waiting', owners:1, uptime:'—'},
+  {num:'62814xxxxxx3', status:'disconnected', owners:5, uptime:'—'},
+]);
+function saveBots(){ store.set('bots', bots); }
+function addBot(num){ bots.unshift({num: num||'62xxxxxxxxx', status:'connected', owners:1, uptime:'0m'}); saveBots(); renderBots(); }
+function renderBots(){
+  $('#bots-grid').innerHTML = bots.map((b,i)=>`
+    <div class="glass-card bot-card">
+      <div class="bot-head">
+        <div class="bot-avatar"><i class="fa-brands fa-whatsapp"></i></div>
+        <div><div class="bot-num">+${b.num}</div><div class="bot-meta">${b.owners} owners · ${b.uptime}</div></div>
+      </div>
+      <span class="badge b-${b.status}" style="width:fit-content;"><i class="fa-solid fa-circle"></i>${b.status}</span>
+      <div class="bot-actions">
+        <button class="btn btn-outline btn-sm" onclick="restartBot(${i})"><i class="fa-solid fa-rotate"></i></button>
+        <button class="btn btn-outline btn-sm" onclick="disconnectBot(${i})"><i class="fa-solid fa-plug-circle-xmark"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteBot(${i})"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`).join('') || `<div class="empty-state"><i class="fa-solid fa-robot"></i><p>No bots yet — pair one to get started.</p></div>`;
+}
+function restartBot(i){ bots[i].status='pairing'; saveBots(); renderBots(); toast('Restarting session…','info','fa-solid fa-rotate'); setTimeout(()=>{ bots[i].status='connected'; saveBots(); renderBots(); pushNotification('Bot Connected', `+${bots[i].num} reconnected.`,'fa-brands fa-whatsapp','good'); },1500); }
+function disconnectBot(i){ bots[i].status='disconnected'; saveBots(); renderBots(); pushNotification('Bot Disconnected', `+${bots[i].num} went offline.`,'fa-solid fa-plug-circle-xmark','bad'); }
+function deleteBot(i){ bots.splice(i,1); saveBots(); renderBots(); toast('Bot session deleted.','info','fa-solid fa-trash'); }
+renderBots();
+
+/* ============ Products ============ */
+let products = store.get('products', [
+  {name:'Premium WA Bot License', category:'WhatsApp Bot', price:150000, stock:42},
+  {name:'ARCALL Panel Source Code', category:'Source Code', price:750000, stock:8},
+  {name:'Landing Page Build', category:'Website Services', price:500000, stock:99},
+  {name:'Canva Pro Lifetime', category:'Premium Apps', price:35000, stock:120},
+]);
+function saveProducts(){ store.set('products', products); }
+function renderProducts(){
+  const q = ($('#product-search').value||'').toLowerCase();
+  const cat = $('#product-filter').value;
+  const rows = products.filter(p=> p.name.toLowerCase().includes(q) && (!cat || p.category===cat));
+  $('#products-body').innerHTML = rows.map((p)=>`
+    <tr><td>${p.name}</td><td>${p.category}</td><td>${rupiah(p.price)}</td><td>${p.stock}</td>
+    <td><div class="row-actions"><button onclick="editProduct(${products.indexOf(p)})"><i class="fa-solid fa-pen"></i></button><button class="danger" onclick="deleteProduct(${products.indexOf(p)})"><i class="fa-solid fa-trash"></i></button></div></td></tr>`).join('')
+    || `<tr><td colspan="5"><div class="empty-state"><i class="fa-solid fa-box-open"></i><p>No products found.</p></div></td></tr>`;
+}
+$('#product-search').addEventListener('input', renderProducts);
+$('#product-filter').addEventListener('change', renderProducts);
+let editingProductIndex = null;
+$('#add-product-btn').addEventListener('click', ()=>{ editingProductIndex=null; $('#product-modal-title').textContent='Add Product'; $('#pm-name').value=''; $('#pm-price').value=''; $('#pm-stock').value=''; $('#pm-desc').value=''; $('#product-modal').classList.add('show'); });
+$('#close-product-modal').addEventListener('click', ()=> $('#product-modal').classList.remove('show'));
+$('#product-modal').addEventListener('click', e=>{ if(e.target.id==='product-modal') $('#product-modal').classList.remove('show'); });
+window.editProduct = (i)=>{ const p=products[i]; editingProductIndex=i; $('#product-modal-title').textContent='Edit Product'; $('#pm-name').value=p.name; $('#pm-category').value=p.category; $('#pm-price').value=p.price; $('#pm-stock').value=p.stock; $('#pm-desc').value=p.desc||''; $('#product-modal').classList.add('show'); };
+window.deleteProduct = (i)=>{ products.splice(i,1); saveProducts(); renderProducts(); toast('Product removed.','info','fa-solid fa-trash'); };
+$('#save-product').addEventListener('click', ()=>{
+  const name=$('#pm-name').value.trim(); if(!name){ toast('Product name is required.','error','fa-solid fa-triangle-exclamation'); return; }
+  const obj = { name, category:$('#pm-category').value, price:Number($('#pm-price').value||0), stock:Number($('#pm-stock').value||0), desc:$('#pm-desc').value };
+  if(editingProductIndex===null) products.unshift(obj); else products[editingProductIndex]=obj;
+  saveProducts(); renderProducts(); $('#product-modal').classList.remove('show'); toast('Product saved.','success');
+});
+renderProducts();
+
+/* ============ Orders ============ */
+let orders = store.get('orders', [
+  {id:'ARC-88231', customer:'Rizky Pratama', product:'Premium WA Bot License', amount:150000, status:'paid'},
+  {id:'ARC-88230', customer:'Sarah Amelia', product:'Landing Page Build', amount:500000, status:'processing'},
+  {id:'ARC-88229', customer:'Budi Santoso', product:'Canva Pro Lifetime', amount:35000, status:'pending'},
+  {id:'ARC-88228', customer:'Nadia Putri', product:'ARCALL Panel Source Code', amount:750000, status:'completed'},
+  {id:'ARC-88227', customer:'Fajar Nugroho', product:'Premium WA Bot License', amount:150000, status:'cancelled'},
+]);
+function renderOrders(){
+  const q=($('#order-search').value||'').toLowerCase();
+  const rows = orders.filter(o=> o.id.toLowerCase().includes(q) || o.customer.toLowerCase().includes(q));
+  $('#orders-body').innerHTML = rows.map(o=>`
+    <tr><td>${o.id}</td><td>${o.customer}</td><td>${o.product}</td><td>${rupiah(o.amount)}</td>
+    <td><span class="badge b-${o.status}"><i class="fa-solid fa-circle"></i>${o.status}</span></td>
+    <td><div class="row-actions"><button title="View invoice" onclick="goPage('checkout')"><i class="fa-solid fa-file-invoice"></i></button></div></td></tr>`).join('')
+    || `<tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-receipt"></i><p>No matching orders.</p></div></td></tr>`;
+}
+$('#order-search').addEventListener('input', renderOrders);
+renderOrders();
+
+/* ============ Customers ============ */
+let customers = store.get('customers', [
+  {name:'Rizky Pratama', orders:6, spent:1240000, status:'Premium'},
+  {name:'Sarah Amelia', orders:2, spent:650000, status:'Regular'},
+  {name:'Budi Santoso', orders:1, spent:35000, status:'Regular'},
+  {name:'Nadia Putri', orders:9, spent:3120000, status:'Premium'},
+]);
+function renderCustomers(){
+  const q=($('#customer-search').value||'').toLowerCase();
+  const rows = customers.filter(c=>c.name.toLowerCase().includes(q));
+  $('#customers-body').innerHTML = rows.map(c=>`
+    <tr><td>${c.name}</td><td>${c.orders}</td><td>${rupiah(c.spent)}</td>
+    <td><span class="badge ${c.status==='Premium'?'b-connected':'b-waiting'}"><i class="fa-solid fa-circle"></i>${c.status}</span></td></tr>`).join('')
+    || `<tr><td colspan="4"><div class="empty-state"><i class="fa-solid fa-users"></i><p>No matching customers.</p></div></td></tr>`;
+}
+$('#customer-search').addEventListener('input', renderCustomers);
+renderCustomers();
+
+/* ============ Owner Access ============ */
+let owners = store.get('owners', Array.from({length:7},(_,i)=>({name:'', number:'', enabled:i<2})));
+function saveOwners(){ store.set('owners', owners); }
+function renderOwners(){
+  $('#owner-grid').innerHTML = owners.map((o,i)=>`
+    <div class="glass-card owner-card">
+      <div class="owner-top">
+        <span style="font-weight:600; font-size:13px;">Owner ${i+1}</span>
+        <div class="toggle ${o.enabled?'on':''}" onclick="toggleOwner(${i})"><i></i></div>
+      </div>
+      <div class="field"><label>Name</label><input class="fake-input" value="${o.name}" onchange="updateOwner(${i},'name',this.value)" placeholder="Owner name"></div>
+      <div class="field"><label>WhatsApp Number</label><input class="fake-input" value="${o.number}" onchange="updateOwner(${i},'number',this.value)" placeholder="62xxxxxxxxxx"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="copyOwner(${i})"><i class="fa-solid fa-copy"></i> Copy</button>
+        <button class="btn btn-danger btn-sm" onclick="clearOwner(${i})"><i class="fa-solid fa-eraser"></i> Clear</button>
+      </div>
+    </div>`).join('');
+}
+window.toggleOwner = (i)=>{ owners[i].enabled=!owners[i].enabled; saveOwners(); renderOwners(); };
+window.updateOwner = (i,field,val)=>{
+  if(field==='number' && val && owners.some((o,j)=>j!==i && o.number===val)){ toast('This number is already registered to another owner slot.','error','fa-solid fa-triangle-exclamation'); renderOwners(); return; }
+  owners[i][field]=val; saveOwners(); toast('Owner slot updated.','success');
+};
+window.copyOwner = (i)=>{ navigator.clipboard?.writeText(owners[i].number||''); toast('Number copied.','info','fa-solid fa-copy'); };
+window.clearOwner = (i)=>{ owners[i]={name:'',number:'',enabled:false}; saveOwners(); renderOwners(); };
+renderOwners();
+
+/* ============ Notifications ============ */
+let notifications = store.get('notifications', [
+  {title:'New Order', body:'Order #ARC-88231 received.', icon:'fa-solid fa-receipt', tone:'blue', time:'2 min ago'},
+  {title:'Bot Connected', body:'+62812xxxxxx1 linked successfully.', icon:'fa-brands fa-whatsapp', tone:'good', time:'14 min ago'},
+  {title:'New Customer', body:'Nadia Putri just registered.', icon:'fa-solid fa-user-plus', tone:'blue', time:'1 hr ago'},
+]);
+function toneColor(t){ return {good:'var(--good)', bad:'var(--bad)', blue:'var(--neon-blue)', warn:'var(--warn)'}[t]||'var(--neon-blue)'; }
+function renderNotifications(){
+  $('#notif-feed').innerHTML = notifications.map(n=>`
+    <div class="notif-item">
+      <div class="notif-icon" style="background:${toneColor(n.tone)}22; color:${toneColor(n.tone)};"><i class="${n.icon}"></i></div>
+      <div><div class="notif-title">${n.title}</div><div class="notif-time">${n.body}</div><div class="notif-time">${n.time}</div></div>
+    </div>`).join('') || `<div class="empty-state"><i class="fa-regular fa-bell"></i><p>You're all caught up.</p></div>`;
+  $('#notif-count').textContent = notifications.length;
+  $('#notif-count').style.display = notifications.length? 'inline-flex':'none';
+}
+function pushNotification(title, body, icon, tone){
+  notifications.unshift({title, body, icon, tone, time:'just now'});
+  notifications = notifications.slice(0,20);
+  store.set('notifications', notifications);
+  renderNotifications();
+}
+$('#clear-notifs').addEventListener('click', ()=>{ notifications=[]; store.set('notifications',notifications); renderNotifications(); });
+renderNotifications();
+
+/* Simulated realtime events (stand-in for Socket.IO) */
+const simEvents = [
+  ['New Pairing','A new device started pairing.','fa-brands fa-whatsapp','blue'],
+  ['New Order','A customer placed a new order.','fa-solid fa-receipt','blue'],
+  ['New Customer','A new customer just signed up.','fa-solid fa-user-plus','blue'],
+  ['Bot Connected','A bot session reconnected.','fa-brands fa-whatsapp','good'],
+];
+setInterval(()=>{
+  const e = simEvents[Math.floor(Math.random()*simEvents.length)];
+  pushNotification(...e);
+}, 25000);
+
+/* ============ Settings tabs ============ */
+$$('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=>{
+  $$('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  $$('.settings-panel').forEach(p=>p.classList.remove('active'));
+  $(`.settings-panel[data-panel="${btn.dataset.tab}"]`).classList.add('active');
+}));
+$('#save-settings').addEventListener('click', ()=> toast('Settings saved.','success'));
+
+/* ============ Checkout countdown ============ */
+let secs = 899;
+setInterval(()=>{
+  if(secs<=0) return;
+  secs--;
+  const m=String(Math.floor(secs/60)).padStart(2,'0'); const s=String(secs%60).padStart(2,'0');
+  $('#qr-countdown').textContent = `${m}:${s}`;
+}, 1000);
+$('#upload-proof').addEventListener('click', ()=> toast('Proof uploaded — awaiting admin confirmation.','success','fa-solid fa-cloud-arrow-up'));
+
+/* Fake input styling reuse */
+document.querySelectorAll('.fake-input').forEach(el=>{
+  el.style.cssText = "width:100%;padding:12px 14px;border-radius:11px;border:1px solid rgba(255,255,255,0.09);background:rgba(255,255,255,0.03);color:#F2F3F7;font-size:13.5px;";
+});
+</script>
+</body>
+</html>
